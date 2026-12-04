@@ -1,0 +1,28 @@
+x-podman:
+  in_pod: false
+
+services:
+  hermes:
+    image: nousresearch/hermes-agent:v0.23.6
+    # /init must start as root for the stage2 ownership fix; keep-id maps
+    # the host user to the hermes UID below.
+    user: "0:0"
+    # Must stay 10000 (the image's built-in hermes UID): mapping to 1000
+    # collides with keep-id's passwd entry and boot fails (exit 4).
+    # HERMES_UID/HERMES_GID are intentionally unset so no remap runs.
+    # Ignored by Docker Compose.
+    userns_mode: "keep-id:uid=10000,gid=10000"
+    container_name: hermes
+    restart: unless-stopped
+    # Rootless Podman + crun workaround: docker-compose sends OomScoreAdj=0,
+    # which breaks `podman exec`.
+    oom_score_adj: 200
+    volumes:
+      - ./data/:/opt/data/:Z
+      - ./shared/:/shared/:Z
+    ports:
+      - "127.0.0.1:${PORT_API:-8642}:8642"
+      - "127.0.0.1:${PORT_DASHBOARD:-9119}:9119"
+    env_file:
+      - .env
+    command: gateway run
