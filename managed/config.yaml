@@ -1,0 +1,5 @@
+# Managed scope: read-only layer whose keys win over data/config.yaml.
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120

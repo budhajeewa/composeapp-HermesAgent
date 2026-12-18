@@ -20,9 +20,11 @@ services:
     volumes:
       - ./data/:/opt/data/:Z
       - ./shared/:/shared/:Z
+      - ./managed/:/managed/:ro
     ports:
-      - "127.0.0.1:${PORT_API:-8642}:8642"
-      - "127.0.0.1:${PORT_DASHBOARD:-9119}:9119"
+      - "127.0.0.1:${PORT_WEBAPP:-9120}:9120"
+    environment:
+      HERMES_MANAGED_DIR: /managed
     env_file:
       - .env
     command: gateway run
