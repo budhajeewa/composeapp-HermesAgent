@@ -3,7 +3,7 @@ x-podman:
 
 services:
   hermes:
-    image: nousresearch/hermes-agent:v0.23.6
+    image: nousresearch/hermes-agent:v1.0.7
     # /init must start as root for the stage2 ownership fix; keep-id maps
     # the host user to the hermes UID below.
     user: "0:0"
