@@ -3,5 +3,7 @@ webapp:
   enabled: true
   host: 0.0.0.0
   port: 9120
+  # Expanded by Hermes from the container environment (see .env).
+  public_url: ${HERMES_WEBAPP_PUBLIC_URL}
 terminal:
   cwd: /shared

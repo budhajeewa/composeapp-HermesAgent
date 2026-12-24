@@ -5,13 +5,41 @@ The Hermes Agent gateway: the Webapp served by the gateway in one rootless conta
 ## Try it
 
 1. Copy `.env.example` to `.env`. The Webapp listener is pinned in `managed/config.yaml` (`webapp.enabled: true`, `webapp.host: 0.0.0.0`, `webapp.port: 9120`), mounted read-only through `HERMES_MANAGED_DIR`; `data/config.yaml` keeps everything else. Configure a sign-in provider (Nous Portal OAuth recommended; a password only on a trusted LAN).
-2. Start it with `compose up -d` (or `podman compose up -d`) and open http://localhost:9120 (or your `PORT_WEBAPP`), then sign in with the configured provider. The port is published on `127.0.0.1` only.
+2. Start it with `compose up -d` (or `podman compose up -d`) and open http://localhost:9120 (or your `PORT_WEBAPP`), then sign in with the configured provider. The port is published on `127.0.0.1` only. To publish it on a tailnet at `https://hermes.<your-tailnet>.ts.net/`, see [Tailscale](#tailscale).
 3. Open the Webapp and confirm the gateway is up. Drop a file in `./shared` to share it with the agent (visible at `/shared` inside the container); the agent may write only where `HERMES_WRITE_SAFE_ROOT` allows (default `/opt/data:/shared`).
 4. Restart the app (`compose restart`) and confirm state survived (gateway state lives in `./data`, your files in `./shared`).
 
 ## Configuration
 
-`managed/config.yaml` is the tracked, read-only layer (`HERMES_MANAGED_DIR=/managed` in `compose.yaml`); its keys win over `data/config.yaml`, which stays runtime state under `./data` and is not in Git. Because `webapp.enabled`, `webapp.host` and `webapp.port` are managed, `hermes webapp` cannot change them: edit `managed/config.yaml` and recreate instead. Sign-in providers and `webapp.public_url` are configured at runtime.
+`managed/config.yaml` is the tracked, read-only layer (`HERMES_MANAGED_DIR=/managed` in `compose.yaml`); its keys win over `data/config.yaml`, which stays runtime state under `./data` and is not in Git. Because `webapp.enabled`, `webapp.host`, `webapp.port` and `webapp.public_url` are managed, `hermes webapp` cannot change them: edit `managed/config.yaml` and recreate instead. The managed `webapp.public_url` expands `${HERMES_WEBAPP_PUBLIC_URL}` from `.env` (the gateway reads no environment variable directly for it). Sign-in providers are configured at runtime.
+
+## Tailscale
+
+Hermes can be published through a Tailscale Service, giving it the stable address `https://hermes.<your-tailnet>.ts.net/` with no port or path. This uses the host's Tailscale client and the existing `127.0.0.1:9120` port.
+
+A Tailscale Service host must authenticate with a tagged identity (not a user account) and run Tailscale 1.86 or later. Adding a tag to a node removes the associated user account, so use a server or another node you are comfortable tagging.
+
+1. In the Tailscale admin console, open **Services**, choose **Advertise** → **Define a Service**, and create a service named `hermes` with endpoint `tcp:443`. Its CLI name is `svc:hermes`.
+2. Verify the host is tagged (`sudo tailscale status --json | jq '.Self.Tags'`) and advertise Hermes on the service:
+
+   ```sh
+   sudo tailscale serve --service=svc:hermes --https=443 http://127.0.0.1:9120
+   ```
+
+3. Approve the host under **Services** → **svc:hermes** → **Service hosts** if it is not auto-approved. If tailnet ACLs restrict access, allow devices to reach `svc:hermes` on port 443.
+4. Set `HERMES_WEBAPP_PUBLIC_URL` in `.env` to `https://hermes.<your-tailnet>.ts.net`, then recreate the app so the container picks up the new environment:
+
+   ```sh
+   podman compose up -d
+   ```
+
+If Hermes was previously mounted at a subpath on the host's Tailscale Serve, remove that mount so the Service is the only route:
+
+```sh
+sudo tailscale serve --https=443 --set-path=/hermes off
+```
+
+Tailscale Serve reaches Hermes over the host loopback port at the root path, so no reverse proxy or trusted-proxy setting is required.
 
 ## Troubleshooting
 
