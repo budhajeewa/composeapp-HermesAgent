@@ -18,9 +18,9 @@ services:
     # which breaks `podman exec`.
     oom_score_adj: 200
     volumes:
-      - ./data/:/opt/data/:z
-      - ./shared/:/shared/:z
-      - ./managed/:/managed/:ro
+      - "${DATA_ROOT:-./data}:/opt/data:z"
+      - "./shared/:/shared/:z"
+      - "./managed/:/managed/:ro"
     ports:
       - "127.0.0.1:${PORT_WEBAPP:-9120}:9120"
     environment:

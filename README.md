@@ -1,17 +1,17 @@
 # Hermes Agent Compose App
 
-The Hermes Agent gateway: the Webapp served by the gateway in one rootless container via plain Compose. Gateway state keeps history across restarts in `./data`, your files live in `./shared`. Unofficial, no wrappers, no lock-in.
+The Hermes Agent gateway: the Webapp served by the gateway in one rootless container via plain Compose. Gateway state keeps history across restarts in the data directory (`DATA_ROOT`, default `./data`); your files live in `./shared`. Unofficial, no wrappers, no lock-in.
 
 ## Try it
 
-1. Copy `.env.example` to `.env`. The Webapp listener is pinned in `managed/config.yaml` (`webapp.enabled: true`, `webapp.host: 0.0.0.0`, `webapp.port: 9120`), mounted read-only through `HERMES_MANAGED_DIR`; `data/config.yaml` keeps everything else. Configure a sign-in provider (Nous Portal OAuth recommended; a password only on a trusted LAN).
+1. Copy `.env.example` to `.env`. The Webapp listener is pinned in `managed/config.yaml` (`webapp.enabled: true`, `webapp.host: 0.0.0.0`, `webapp.port: 9120`), mounted read-only through `HERMES_MANAGED_DIR`; `DATA_ROOT/config.yaml` keeps everything else. `DATA_ROOT` defaults to `./data` inside this folder; set it in `.env` to an absolute path to keep state elsewhere. Configure a sign-in provider (Nous Portal OAuth recommended; a password only on a trusted LAN).
 2. Start it with `compose up -d` (or `podman compose up -d`) and open http://localhost:9120 (or your `PORT_WEBAPP`), then sign in with the configured provider. The port is published on `127.0.0.1` only. To publish it on a tailnet at `https://hermes.<your-tailnet>.ts.net/`, see [Tailscale](#tailscale).
 3. Open the Webapp and confirm the gateway is up. Drop a file in `./shared` to share it with the agent (visible at `/shared` inside the container); the agent may write only where `HERMES_WRITE_SAFE_ROOT` allows (default `/opt/data:/shared`).
-4. Restart the app (`compose restart`) and confirm state survived (gateway state lives in `./data`, your files in `./shared`).
+4. Restart the app (`compose restart`) and confirm state survived (gateway state lives in `DATA_ROOT`, your files in `./shared`).
 
 ## Configuration
 
-`managed/config.yaml` is the tracked, read-only layer (`HERMES_MANAGED_DIR=/managed` in `compose.yaml`); its keys win over `data/config.yaml`, which stays runtime state under `./data` and is not in Git. Because `webapp.enabled`, `webapp.host`, `webapp.port` and `webapp.public_url` are managed, `hermes webapp` cannot change them: edit `managed/config.yaml` and recreate instead. The managed `webapp.public_url` expands `${HERMES_WEBAPP_PUBLIC_URL}` from `.env` (the gateway reads no environment variable directly for it). Sign-in providers are configured at runtime.
+`managed/config.yaml` is the tracked, read-only layer (`HERMES_MANAGED_DIR=/managed` in `compose.yaml`); its keys win over `DATA_ROOT/config.yaml`, which stays runtime state and is not in Git. Because `webapp.enabled`, `webapp.host`, `webapp.port` and `webapp.public_url` are managed, `hermes webapp` cannot change them: edit `managed/config.yaml` and recreate instead. The managed `webapp.public_url` expands `${HERMES_WEBAPP_PUBLIC_URL}` from `.env` (the gateway reads no environment variable directly for it). Sign-in providers are configured at runtime.
 
 ## Tailscale
 
